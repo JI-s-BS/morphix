@@ -623,8 +623,24 @@ finish() {
   say "The first visit opens the setup page (admin password, API keys, printer, slicer)."
   firewall_hint
   say "Check everything: morphix doctor    Logs: morphix logs -f    Update: morphix update"
-  [[ "$SCOPE" == user && ":$PATH:" != *":$HOME/.local/bin:"* ]] && say "(add ~/.local/bin to your PATH to use the morphix command)"
+  [[ "$SCOPE" == user ]] && user_path_hint
   return 0
+}
+
+# A user install puts `morphix` in ~/.local/bin. Most distros add that to PATH at login (only if it
+# existed then), so it is usually missing in the shell that ran the installer.
+user_path_hint() {
+  [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] && return 0
+  if ! grep -qs '\.local/bin' "$HOME/.profile" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc"; then
+    if [[ "$DRY_RUN" == 1 ]]; then
+      say "[dry-run] add ~/.local/bin to PATH in ~/.profile"
+    else
+      printf '\n# Added by the Morphix installer: the morphix command lives here\nexport PATH="$HOME/.local/bin:$PATH"\n' >>"$HOME/.profile"
+    fi
+  fi
+  say ""
+  say "The morphix command works in new terminals. In this one, first run:"
+  say "  export PATH=\"\$HOME/.local/bin:\$PATH\""
 }
 
 # ------------------------------------------------------------------- main ---
