@@ -161,16 +161,28 @@ flowchart LR
 Morphix runs on any Linux machine next to your printer: a Raspberry Pi 4/5, an old PC, a mini PC or a VM (Debian, Ubuntu, Raspberry Pi OS,
 Fedora, Arch; x86_64, arm64, armv7).
 
-**One line** (installs Node.js 22 if needed, builds, and sets up a systemd service):
+**Clone it and run the installer** (on the Pi or PC that will sit next to the printer):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/scripts/install/install.sh | bash
+git clone https://github.com/JI-s-BS/morphix.git
 ```
 
-Prefer to read it first? Download `scripts/install/install.sh`, read it, then run it. Docker, user installs, Raspberry Pi notes,
-updates, rollback, backup and uninstall are covered in **[docs/INSTALL.md](docs/INSTALL.md)**.
+```bash
+cd morphix && ./install.sh
+```
 
-When it finishes it prints the address, for example `http://192.168.1.20:8080`. Open it from any device on your network.
+It asks a few questions: a system service or just for you, whether this machine has a screen for the
+**"connect here" page**, the port, PrusaSlicer, automatic updates, and **which printer you have** (brand, model,
+address). It installs Node.js 22 if needed, builds, starts Morphix and prints the address, for example
+`http://192.168.1.20:8080`.
+
+**Then finish on your computer or phone, not on the device.** Open that address (or scan the QR code on the
+device's screen) to choose the admin password, enter your API keys and the printer's access code. If the machine
+has a screen, it shows the address and a QR code full screen, so nothing ever has to be typed on it.
+
+No clone? The same installer works as one line, with options instead of questions:
+`curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/scripts/install/install.sh | bash`.
+Docker, user installs, Raspberry Pi notes, updates, rollback, backup and uninstall: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 **Everyday commands:**
 
@@ -182,6 +194,7 @@ When it finishes it prints the address, for example `http://192.168.1.20:8080`. 
 | `morphix doctor` | Check everything; each problem comes with a fix |
 | `morphix backup` / `morphix restore FILE` | Save / restore your data |
 | `morphix reset-admin` | Set a new admin password |
+| `morphix add-printer` | Choose your printer from the terminal (codes still go on the setup page) |
 
 **From source** (for development, or if you'd rather not use the installer):
 
@@ -202,7 +215,8 @@ npm run start:server          # http://<this-machine>:8080
 
 ## First run
 
-The first visit opens the **setup page**:
+From your computer or phone, the first visit opens the **setup page** (the device's own screen just shows
+where to connect):
 
 1. **Admin password.** Morphix asks you to sign in from then on; it never uses a cloud account.
 2. **Your printer.** Pick the brand and model, enter its address (some printers can be found on the network automatically), then **Test connection**.
@@ -272,8 +286,9 @@ Details and models used: [docs/AI.md](docs/AI.md).
 
 ## Touchscreen kiosk
 
-A screen next to the printer is optional. Either point any kiosk browser at the server
-(`chromium --kiosk http://localhost:8080`; the installer can set this up), or use the Electron shell:
+A screen next to the printer is optional. With `--kiosk` (or "yes" to the screen question in `./install.sh`) it shows
+a full-screen **"connect here"** page (`http://localhost:8080/?kiosk=1`): the address and a QR code, so setup and use
+happen from your computer or phone. After setup, "Use Morphix on this screen" opens the app there too. Or use the Electron shell:
 
 ```bash
 npm run build                                       # server, web UI and Electron

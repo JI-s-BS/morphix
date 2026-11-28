@@ -6,7 +6,7 @@ export { createConfigStore, defaultConfig, validateConfig, legacyEnvCandidates, 
 export { createAuth, resetAdmin, resetAdminAccount, CorruptUsersFile, allowed, guarded, hashPassword, verifyPassword, parseCookies, SESSION_COOKIE, type Auth, type AuthOptions, type LoginResult } from "./auth";
 export { setupRoutes, scrub, FEATURE_KEYS, SLICER_NAMES, DOCS_BASE, type SetupDeps, type SlicerChoice } from "./routes";
 export { API_KEYS, testApiKey, type ApiKeyInfo, type ApiKeyName, type KeyTestResult } from "./keys";
-export { InputError } from "./validate";
+export { InputError, checkHost, checkPort, checkSerialPort, checkText } from "./validate";
 
 // Names the server (apps/server) looks up.
 import { createAuth, type Auth } from "./auth";

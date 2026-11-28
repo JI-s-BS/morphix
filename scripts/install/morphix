@@ -5,7 +5,7 @@
 #   morphix update [--channel stable|main] [--skip-tests] [--force] [--wait MIN] [--auto]
 #   morphix rollback [<release>] | doctor | version
 #   morphix backup [-o FILE] [--include-secrets] | restore FILE [--yes]
-#   morphix reset-admin | auto-update on|off|status
+#   morphix reset-admin | add-printer | auto-update on|off|status
 #
 # Installed by scripts/install/install.sh to /usr/local/bin (system) or ~/.local/bin (--user).
 # Everything is a function; `main` runs at the very end. Tests source this file with
@@ -606,6 +606,15 @@ cmd_reset_admin() {
   if [[ "$MODE" == system ]]; then runuser -u "$SERVICE_USER" -- "${cmd[@]}"; else "${cmd[@]}"; fi
 }
 
+cmd_add_printer() {
+  need_root_for_system add-printer "$@"
+  local node; node="$(node_bin)"
+  [[ -f "$APP_ROOT/current/apps/server/dist/server.cjs" ]] || die "no built release; run: morphix update --force"
+  local -a cmd=(env MORPHIX_DATA_DIR="$DATA_DIR" MORPHIX_ROOT="$DATA_DIR" "$node" "$APP_ROOT/current/apps/server/dist/server.cjs" add-printer "$@")
+  if [[ "$MODE" == system ]]; then runuser -u "$SERVICE_USER" -- "${cmd[@]}"; else "${cmd[@]}"; fi
+  say "Restart to use it: morphix restart"
+}
+
 cmd_auto_update() {
   case "${1:-status}" in
     on) need_root_for_system auto-update on; systemctl_scope enable --now morphix-update.timer; say "Automatic updates on: nightly, never during a print" ;;
@@ -632,6 +641,7 @@ Usage: morphix <command>
   backup [-o FILE] [--include-secrets]
   restore FILE [--yes]        replace the data dir with a backup
   reset-admin                 set a new admin password
+  add-printer                 choose your printer (address etc.; codes go on the setup page)
   auto-update on|off|status   nightly updates (off by default; never during a print)
   version
 EOF
@@ -654,6 +664,7 @@ main() {
     backup) cmd_backup "$@" ;;
     restore) cmd_restore "$@" ;;
     reset-admin) cmd_reset_admin "$@" ;;
+    add-printer) cmd_add_printer "$@" ;;
     auto-update) cmd_auto_update "$@" ;;
     version | --version) cmd_version ;;
     *) usage >&2; exit 2 ;;

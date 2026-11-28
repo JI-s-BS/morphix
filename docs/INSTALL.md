@@ -5,7 +5,7 @@ old PC, a mini PC or a VM. You use it from a browser on any device on your netwo
 the machine itself is optional (see [Kiosk](#touchscreen-kiosk)).
 
 - [Requirements](#requirements)
-- [One-line install](#one-line-install)
+- [Install from a clone](#install-from-a-clone-recommended) · [One-line install](#one-line-install)
 - [Raspberry Pi](#raspberry-pi) · [Old PC / mini PC](#old-pc-or-mini-pc) · [VM](#virtual-machine) · [Docker](#docker) · [Other Linux](#other-linux)
 - [Everyday commands](#everyday-commands) · [Updates](#updates) · [Rollback](#rollback) · [Backup](#backup-and-restore) · [Uninstall](#uninstall)
 - [Troubleshooting](#troubleshooting) · [Moving from the old Pi setup](#moving-from-the-old-pi-setup) · [What goes where](#what-goes-where)
@@ -25,6 +25,23 @@ they are too small to build Morphix. A Pi Zero 2 W works but is slow; use a 64-b
 
 The installer brings everything else: git, build tools and Node.js 22 LTS (the official build
 from nodejs.org, checked against its published SHA-256, unless your system already has Node 22+).
+
+## Install from a clone (recommended)
+
+```bash
+git clone https://github.com/JI-s-BS/morphix.git
+```
+
+```bash
+cd morphix && ./install.sh
+```
+
+`./install.sh` asks: system service or just you, whether this machine has a screen for the
+"connect here" page, the port, PrusaSlicer, automatic updates, and which printer you have
+(brand, model, address, serial number). Access codes, passwords and API keys are **not** asked
+here: you enter them on the setup page from your computer or phone. A screen on the machine
+shows the address and a QR code full screen (`--kiosk`), so nothing is typed on the device.
+Change the printer later with `morphix add-printer` or on the setup page.
 
 ## One-line install
 
@@ -95,8 +112,11 @@ curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/scripts/instal
 
 It installs Chromium and an autostart entry for the account that ran the installer (choose
 another with `--kiosk-user NAME`). Turn on desktop autologin (`sudo raspi-config` → System →
-Boot / Auto Login) so the screen shows Morphix after a reboot. The kiosk is just a browser on
-`http://localhost:8080`; the server runs the same with or without it.
+Boot / Auto Login) so the screen shows Morphix after a reboot. The screen opens
+`http://localhost:8080/?kiosk=1`: a full-screen **"connect here"** page with this machine's
+address and a QR code. Setup and everyday use happen from a computer or phone; once setup is
+done a "Use Morphix on this screen" button opens the app on the screen too. It uses Chromium,
+or Firefox if Chromium isn't installed. The server runs the same with or without a screen.
 
 ## Old PC or mini PC
 

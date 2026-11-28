@@ -19,6 +19,8 @@ export interface HttpAppOptions {
   storageRoot: string;
   /** The printer camera's own addresses (server-side only). */
   camera?: () => { stream: string | null; snapshot: string | null };
+  /** What the device's own screen shows: how to reach this Morphix from a computer or phone. */
+  connect?: () => Promise<unknown>;
   /** Setup / auth routes (packages/config). */
   modules?: RouteModule | RouteModule[];
   secureCookies?: boolean;
@@ -53,6 +55,10 @@ export function createHttpApp(o: HttpAppOptions): HttpApp {
     const csrfToken = router.csrfToken(ctx.req, ctx.res);
     // `csrf` is the name the setup page reads; `csrfToken` the HTTP client's.
     ctx.send(200, { csrf: csrfToken, csrfToken, user: ctx.user, setupOpen: await o.auth.setupOpen() });
+  });
+  // The "connect here" screen on the device: its network addresses + a QR code. No secrets.
+  router.add("GET", "/api/connect", "public", async (ctx) => {
+    ctx.send(200, o.connect ? await o.connect() : { urls: [], qr: null, setupComplete: false, printer: null }, { "Cache-Control": "no-store" });
   });
   router.add("GET", "/api/camera/stream", "user", (ctx) => proxyCamera(o.camera?.().stream ?? null, ctx.res));
   router.add("GET", "/api/camera/snapshot", "user", (ctx) => proxyCamera(o.camera?.().snapshot ?? null, ctx.res));

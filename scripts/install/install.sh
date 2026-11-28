@@ -67,6 +67,45 @@ confirm() {
   [[ "$answer" == [yY]* ]]
 }
 
+# ask "Question" default -> answer on stdout (the default when there is no terminal, or with --yes)
+ask() {
+  local question="$1" def="${2:-}" answer=""
+  if [[ "$ASSUME_YES" == 1 ]] || ! have_tty; then printf '%s' "$def"; return 0; fi
+  printf '%s%s ' "$question" "${def:+ [$def]}" >/dev/tty
+  read -r answer </dev/tty || true
+  printf '%s' "${answer:-$def}"
+}
+yes_no() { local a; a="$(ask "$1 (y/n)" "$2")"; [[ "$a" == [yY]* ]]; }
+
+# ./install.sh from a clone: a few questions instead of options. The printer is asked after the
+# build (it needs Morphix's printer list); API keys and access codes are set from a computer.
+ask_questions() {
+  have_tty || { warn "no terminal for questions; using the defaults (see --help for options)"; return 0; }
+  printf '\nA few questions (Enter keeps the answer in brackets).\n\n' >/dev/tty
+  local a
+  a="$(ask "Install as a system service that starts at boot for everyone (needs sudo), or just for you? (system/user)" "$( [[ "$SCOPE" == user ]] && echo user || echo system )")"
+  [[ "$a" == [uU]* ]] && SCOPE=user || SCOPE=system
+  if yes_no "Does this machine have a screen that should show the 'connect here' page (address + QR code)?" "$( [[ "$KIOSK" == 1 ]] && echo y || echo n )"; then KIOSK=1; else KIOSK=0; fi
+  a="$(ask "Web port" "${PORT_ARG:-8080}")"
+  if [[ "$a" =~ ^[0-9]+$ ]] && ((a >= 1 && a <= 65535)); then PORT_ARG="$a"; else warn "\"$a\" isn't a port; using 8080"; PORT_ARG=8080; fi
+  if command -v prusa-slicer >/dev/null 2>&1 || command -v PrusaSlicer >/dev/null 2>&1; then say "PrusaSlicer: already installed"
+  elif yes_no "Install PrusaSlicer, the slicer most printers use (needs sudo)?" y; then WITH_PRUSA=1; fi
+  yes_no "Turn on automatic nightly updates (never during a print)?" n && AUTO_UPDATE=1
+  yes_no "Choose your printer at the end of the install?" y && ASK_PRINTER=1
+  printf '\nAPI keys (Gemini, Meshy, Claude…) and printer access codes are entered later on the setup\npage from your computer or phone, not here.\n' >/dev/tty
+  confirm "Start the install?" || die "cancelled"
+}
+
+# After the first build: which printer it is (morphix add-printer), then a restart to use it.
+choose_printer() {
+  step "Your printer"
+  if [[ "$DRY_RUN" == 1 ]]; then say "[dry-run] $CLI add-printer"; return 0; fi
+  local -a run=(env MORPHIX_INSTALL_CONF="$CONF_FILE" "$CLI")
+  [[ "$SCOPE" == system && "$(id -u)" -ne 0 ]] && run=(sudo "${run[@]}")
+  if "${run[@]}" add-printer </dev/tty; then "${run[@]}" restart >/dev/null 2>&1 || true
+  else warn "printer not saved; add it later on the setup page (or: morphix add-printer)"; fi
+}
+
 usage() {
   cat <<'EOF'
 Morphix installer
@@ -84,6 +123,7 @@ Morphix installer
   --kiosk-user NAME    desktop account for the kiosk (default: the user who ran sudo)
   --auto-update        turn on nightly updates (never during a print; off by default)
   --port N             web port (default 8080)
+  --interactive        ask these questions instead (what ./install.sh in a clone does)
   --repo URL|PATH      git repository to install from (default: GitHub)
   --force              continue on low RAM; rebuild even if up to date
   --dry-run            print what would be done; change nothing
@@ -98,8 +138,10 @@ EOF
 parse_args() {
   SCOPE=system CHANNEL_ARG="" SKIP_TESTS=0 WITH_PRUSA=0 WITH_EXTRAS=0 KIOSK=0 KIOSK_USER="" AUTO_UPDATE=0
   PORT_ARG="" PORT_CHANGED=0 REPO_URL="$DEFAULT_REPO_URL" FORCE=0 DRY_RUN=0 UNINSTALL=0 PURGE=0 ASSUME_YES=0
+  INTERACTIVE=0 ASK_PRINTER=0
   while (($#)); do
     case "$1" in
+      --interactive) INTERACTIVE=1 ;;
       --user) SCOPE=user ;;
       --system) SCOPE=system ;;
       --channel)
@@ -620,7 +662,9 @@ finish() {
   say "Open Morphix from any device on your network:"
   lan_urls
   say ""
-  say "The first visit opens the setup page (admin password, API keys, printer, slicer)."
+  say "Finish setting up from your computer or phone: the first visit opens the setup page"
+  say "(admin password, API keys, printer access code, slicer). Nothing is typed on this machine."
+  [[ "$KIOSK" == 1 ]] && say "This machine's screen shows the same address and a QR code after the next login."
   firewall_hint
   say "Check everything: morphix doctor    Logs: morphix logs -f    Update: morphix update"
   [[ "$SCOPE" == user ]] && user_path_hint
@@ -648,13 +692,15 @@ main() {
   parse_args "$@" || exit 2
   local mode_note=""
   [[ "$DRY_RUN" == 1 ]] && mode_note=", dry run: nothing is changed"
-  say "Morphix installer $INSTALLER_VERSION ($SCOPE install$mode_note)"
+  if [[ "$INTERACTIVE" == 1 ]]; then say "Morphix installer $INSTALLER_VERSION"
+  else say "Morphix installer $INSTALLER_VERSION ($SCOPE install$mode_note)"; fi
   [[ "$(uname -s)" == Linux ]] || die "Morphix installs on Linux; on other systems use Docker (docker-compose.yml)"
   local rc=0
   detect_os || rc=$?
   ((rc == 0)) || exit "$rc"
   detect_arch || exit $?
   say "System: $OS_NAME, $ARCH"
+  [[ "$INTERACTIVE" == 1 && "$UNINSTALL" != 1 && "$DRY_RUN" != 1 ]] && ask_questions
   set_paths
   if [[ "$UNINSTALL" == 1 ]]; then do_uninstall; return 0; fi
   if [[ "$SCOPE" == user && "$(id -u)" -eq 0 ]]; then die "--user installs for a normal account; don't run it as root"; fi
@@ -682,6 +728,7 @@ main() {
   write_config
   install_units
   first_deploy
+  [[ "$ASK_PRINTER" == 1 ]] && choose_printer
   [[ "$KIOSK" == 1 ]] && install_kiosk
   finish
 }

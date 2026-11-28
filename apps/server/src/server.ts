@@ -3,6 +3,7 @@
 //   MORPHIX_PORT      port (default: setup page's value, else 8080)
 //   MORPHIX_BIND      address (default: setup page's value, else 0.0.0.0)
 //   `server.cjs reset-admin`  runs the setup module's admin reset and exits.
+//   `server.cjs add-printer`  asks which printer it is (installer) and saves it.
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer as createHttp, type Server } from "node:http";
@@ -10,6 +11,8 @@ import { createServer as createHttps } from "node:https";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import type { AuthProvider, ConfigStore } from "@morphix/config";
+import { addPrinterCli } from "./add-printer";
+import { connectInfo } from "./connect";
 import { createCore, readVersion } from "./core";
 import { createHttpApp } from "./http";
 import { mountRoutes } from "./router";
@@ -58,8 +61,9 @@ async function main(argv: string[]): Promise<void> {
   const store: ConfigStore = setup.createConfigStore?.(dataDir) ?? new ReadOnlyConfigStore(dataDir);
 
   if (argv[0] === "reset-admin") process.exit(await resetAdmin(store));
+  if (argv[0] === "add-printer") process.exit(await addPrinterCli(store, argv.slice(1)));
   if (argv[0] && argv[0] !== "serve") {
-    console.error(`Unknown command: ${argv[0]}. Usage: server.cjs [serve | reset-admin]`);
+    console.error(`Unknown command: ${argv[0]}. Usage: server.cjs [serve | reset-admin | add-printer]`);
     process.exit(2);
   }
 
@@ -97,6 +101,7 @@ async function main(argv: string[]): Promise<void> {
     rendererDir: join(root, "apps", "desktop", "dist", "renderer"),
     storageRoot: core.storage.root,
     camera: core.camera,
+    connect: connectInfo({ port, https, store }),
     secureCookies: https,
     log: (level, message, extra) => log.write(level, message, extra),
   });

@@ -9,6 +9,7 @@ import { ApiError, call, errorText, resetCsrf, type Me, type Status } from "./ap
 import { ChangePasswordForm, LoginForm } from "./parts";
 import { SessionContext, type SetupSession } from "./session";
 import { Wizard } from "./Wizard";
+import { KIOSK_USE_HERE, KioskConnect, isKioskScreen } from "./KioskConnect";
 import "./setup.css";
 
 type State =
@@ -18,6 +19,21 @@ type State =
   | { kind: "ok"; status: Status; me: Me };
 
 export function SetupGate({ children }: { children: ReactNode }) {
+  const [kiosk, setKiosk] = useState(isKioskScreen);
+  if (kiosk) {
+    return (
+      <KioskConnect
+        onUseHere={() => {
+          try { sessionStorage.setItem(KIOSK_USE_HERE, "1"); } catch { /* still switch for this page */ }
+          setKiosk(false);
+        }}
+      />
+    );
+  }
+  return <Gate>{children}</Gate>;
+}
+
+function Gate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   const refresh = useCallback(async () => {
