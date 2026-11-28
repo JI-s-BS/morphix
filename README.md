@@ -151,7 +151,7 @@ flowchart LR
 - **One server, no screen needed.** `apps/server` is plain `node:http` (no framework). Every app call is `POST /api/rpc/<channel>`,
   and live updates (printer status, generation progress, voice) stream over Server-Sent Events. The same core also powers the optional Electron kiosk.
 - **Printers** are drivers behind one contract (`packages/printer/src/drivers/types.ts`): Bambu LAN, Elegoo SDCP, Creality K1, FlashForge
-  (TCP and HTTP), Marlin over USB, Ultimaker and Snapmaker today; Moonraker/Klipper, OctoPrint, PrusaLink and Duet are next.
+  (TCP and HTTP), Marlin over USB, Ultimaker, Snapmaker, Moonraker/Klipper, OctoPrint, PrusaLink and Duet.
 - **Slicers** are adapters behind one contract (`packages/slicing/src/adapters/types.ts`). Morphix finds the ones installed and uses the one that can make your printer's file.
 - **A catalog** of printer models (bed size, origin, nozzle, max temperatures, file format, start G-code) drives slicing, temperature limits and the setup page (`packages/catalog`).
 - **Your data stays local** in one data directory: models, database, logs, keys (mode 0600). See [architecture](docs/ARCHITECTURE.md) and [the open-platform plan](docs/GOAL.md).
@@ -242,9 +242,9 @@ and where to find the access code.
 | FlashForge Adventurer 5M / 5M Pro / AD5X / Adventurer 3 & 4 | FlashForge HTTP / TCP | ✅ protocol |
 | Older Marlin printers (Ender-3, Prusa MK3S+, Neptune 3 …) | USB serial | ✅ protocol |
 | Ultimaker S3 / S5 / S7, Snapmaker J1 / Artisan / 2.0 | Their LAN APIs | ✅ protocol |
-| Klipper printers (Voron, RatRig, Sovol, Qidi, Elegoo Neptune 4, rooted Creality, Anycubic + Rinkhals) | Moonraker | 🚧 driver in progress |
-| Prusa MK4/S, MK3.9, CORE One, MINI+, XL | PrusaLink | 🚧 driver in progress |
-| Any OctoPrint or Duet/RepRapFirmware printer | OctoPrint / Duet HTTP | 🚧 driver in progress |
+| Klipper printers (Voron, RatRig, Sovol, Qidi, Elegoo Neptune 4, rooted Creality, Anycubic + Rinkhals) | Moonraker | ✅ protocol |
+| Prusa MK4/S, MK3.9, CORE One, MINI+, XL | PrusaLink | ✅ protocol |
+| Any OctoPrint or Duet/RepRapFirmware printer | OctoPrint / Duet HTTP | ✅ protocol |
 
 > **Honest status:** only the **Afinia QD330** has been run end to end on real hardware. "protocol" means the driver was written from the
 > maker's (or the community's) protocol documents and tested against fakes; the setup page says so too. If you try one, please
@@ -364,7 +364,7 @@ Otherwise a driver is one file; see [Development](#development). Requests are we
 - [x] Printer catalog (105 models) and setup guides; LAN and USB drivers
 - [x] PrusaSlicer / OrcaSlicer / Bambu Studio adapters
 - [x] One-line install, update, rollback, doctor, backup
-- [ ] Moonraker/Klipper, OctoPrint, PrusaLink and Duet drivers
+- [x] Moonraker/Klipper, OctoPrint, PrusaLink and Duet drivers
 - [ ] Hardware testing with the community (turn "protocol" into "tested")
 - [ ] Apply new settings without a restart (and keep everyone signed in across restarts)
 - [ ] Print Guardian with every printer's own camera
