@@ -196,7 +196,7 @@ npm run start:server          # http://<this-machine>:8080
 |---|---|---|
 | `MORPHIX_DATA_DIR` | `~/.local/share/morphix` | Models, database, logs, keys |
 | `MORPHIX_PORT` | `8080` | |
-| `MORPHIX_BIND` | `0.0.0.0` | Use `127.0.0.1` to keep it on this machine |
+| `MORPHIX_BIND` | `0.0.0.0` | All addresses, IPv4 and IPv6. Use `127.0.0.1` to keep it on this machine |
 
 `GET /api/health` answers `{ ok, version, uptimeS }` for monitoring. HTTPS with a self-signed certificate (made on the machine with `openssl`) is used when the server setting `https` is on.
 

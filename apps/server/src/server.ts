@@ -114,10 +114,7 @@ async function main(argv: string[]): Promise<void> {
   server.requestTimeout = 0; // event streams and large uploads; the router limits body sizes
 
   await core.start();
-  await new Promise<void>((ok, fail) => {
-    server.once("error", fail);
-    server.listen(port, bind, () => ok());
-  });
+  await listenAll(server, port, bind);
   const url = `${https ? "https" : "http"}://${bind === "0.0.0.0" || bind === "::" ? "<this-machine>" : bind}:${port}`;
   log.write("info", "Morphix server listening", { url, dataDir, version });
   console.log(`Morphix ${version} is running at ${url} (data: ${dataDir})`);
@@ -145,4 +142,34 @@ if (require.main === module) {
     console.error(`Morphix server failed to start: ${(e as Error).message}`);
     process.exit(1);
   });
+}
+
+/**
+ * "0.0.0.0" (all addresses) listens on "::" when the system has IPv6: dual-stack, so IPv4 clients
+ * still connect and so does a browser on this machine whose `localhost` resolves to ::1 only
+ * (Debian 13 / Raspberry Pi OS). Without IPv6 it falls back to IPv4.
+ */
+export async function listenAll(server: Server, port: number, bind: string): Promise<string> {
+  const attempt = (host: string) =>
+    new Promise<void>((ok, fail) => {
+      const onError = (e: Error) => fail(e);
+      server.once("error", onError);
+      server.listen({ port, host, ipv6Only: false }, () => {
+        server.off("error", onError);
+        ok();
+      });
+    });
+  if (bind !== "0.0.0.0") {
+    await attempt(bind);
+    return bind;
+  }
+  try {
+    await attempt("::");
+    return "::";
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code !== "EAFNOSUPPORT" && code !== "EADDRNOTAVAIL" && code !== "EINVAL") throw e;
+    await attempt("0.0.0.0");
+    return "0.0.0.0";
+  }
 }
