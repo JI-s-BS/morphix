@@ -612,7 +612,7 @@ cmd_add_printer() {
   [[ -f "$APP_ROOT/current/apps/server/dist/server.cjs" ]] || die "no built release; run: morphix update --force"
   local -a cmd=(env MORPHIX_DATA_DIR="$DATA_DIR" MORPHIX_ROOT="$DATA_DIR" "$node" "$APP_ROOT/current/apps/server/dist/server.cjs" add-printer "$@")
   if [[ "$MODE" == system ]]; then runuser -u "$SERVICE_USER" -- "${cmd[@]}"; else "${cmd[@]}"; fi
-  say "Restart to use it: morphix restart"
+  [[ -n "${MORPHIX_NO_RESTART_HINT:-}" ]] || say "Restart to use it: morphix restart"
 }
 
 cmd_auto_update() {

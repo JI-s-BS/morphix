@@ -171,13 +171,13 @@ git clone https://github.com/JI-s-BS/morphix.git
 cd morphix && ./install.sh
 ```
 
-It asks a few questions: a system service or just for you, whether this machine has a screen for the
-**"connect here" page**, the port, PrusaSlicer, automatic updates, and **which printer you have** (brand, model,
-address). It installs Node.js 22 if needed, builds, starts Morphix and prints the address, for example
-`http://192.168.1.20:8080`.
+If the machine isn't online yet, it helps you **join Wi-Fi**. Everything else is automatic: it installs Node.js 22
+if needed, builds and starts Morphix (it starts at boot), and if the machine has a screen it shows the **"connect here"**
+page there. At the end it prints the address, for example `http://192.168.1.20:8080`. (Want to choose everything
+yourself, printer included? `./install.sh --ask`.)
 
 **Then finish on your computer or phone, not on the device.** Open that address (or scan the QR code on the
-device's screen) to choose the admin password, enter your API keys and the printer's access code. If the machine
+device's screen) to choose the admin password, pick your printer, and enter your API keys and the printer's access code. If the machine
 has a screen, it shows the address and a QR code full screen, so nothing ever has to be typed on it.
 
 No clone? The same installer works as one line, with options instead of questions:

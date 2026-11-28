@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Install Morphix from this clone:
 #   git clone https://github.com/JI-s-BS/morphix.git && cd morphix && ./install.sh
-# It asks a few questions (system or user install, a screen for the "connect here" page, port,
-# PrusaSlicer, updates, your printer). Everything else, API keys included, is set up from your
-# computer or phone on the setup page. Options: ./install.sh --help
+# If this machine isn't online yet it helps you join Wi-Fi; everything else is automatic. A screen
+# on it shows the address + QR code, and you finish on your computer or phone: admin password,
+# printer, API keys. Every question instead: ./install.sh --ask   All options: ./install.sh --help
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(git -C "$here" remote get-url origin 2>/dev/null || true)"

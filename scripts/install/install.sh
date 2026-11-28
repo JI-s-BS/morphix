@@ -77,7 +77,70 @@ ask() {
 }
 yes_no() { local a; a="$(ask "$1 (y/n)" "$2")"; [[ "$a" == [yY]* ]]; }
 
-# ./install.sh from a clone: a few questions instead of options. The printer is asked after the
+# ---------------------------------------------------------------- network ---
+online() { ip route get 1.1.1.1 >/dev/null 2>&1; }
+
+# ./install.sh on a machine that isn't on a network yet: join Wi-Fi with NetworkManager (Raspberry
+# Pi OS Bookworm+, Debian/Ubuntu desktops). nmcli asks for the password itself (hidden): it never
+# goes through this script, the command line or a log.
+ensure_network() {
+  online && { say "Network: connected"; return 0; }
+  step "Wi-Fi"
+  if ! command -v nmcli >/dev/null 2>&1; then
+    warn "This machine isn't on a network and NetworkManager (nmcli) isn't here to join Wi-Fi."
+    die "connect it (Ethernet, or your distro's Wi-Fi settings), then run ./install.sh again"
+  fi
+  have_tty || die "not on a network and no terminal to ask for Wi-Fi; connect it, then run ./install.sh again"
+  local -a S=(); [[ "$(id -u)" -ne 0 ]] && S=(sudo)
+  # A new Raspberry Pi keeps Wi-Fi switched off until the country is set.
+  if command -v rfkill >/dev/null 2>&1 && rfkill list wifi 2>/dev/null | grep -q "Soft blocked: yes"; then
+    local cc; cc="$(ask "Wi-Fi is switched off until the country is set. Two-letter country code (US, GB, DE…)" "US")"
+    cc="${cc^^}"; [[ "$cc" =~ ^[A-Z]{2}$ ]] || die "\"$cc\" isn't a two-letter country code"
+    if command -v raspi-config >/dev/null 2>&1; then "${S[@]}" raspi-config nonint do_wifi_country "$cc" || true
+    else "${S[@]}" iw reg set "$cc" 2>/dev/null || true; fi
+    "${S[@]}" rfkill unblock wifi || true
+  fi
+  "${S[@]}" nmcli radio wifi on >/dev/null 2>&1 || true
+  local tries=0 ssid
+  while ((tries < 3)); do
+    tries=$((tries + 1))
+    say "Looking for Wi-Fi networks…"
+    local -a nets=()
+    mapfile -t nets < <(nmcli -t -f SSID dev wifi list --rescan yes 2>/dev/null | grep -v '^$' | awk '!seen[$0]++' | head -n 15)
+    if ((${#nets[@]})); then
+      local i=1 n; for n in "${nets[@]}"; do printf '  %2d) %s\n' "$i" "$n" >/dev/tty; i=$((i + 1)); done
+      ssid="$(ask "Network number, or type its name" "1")"
+      [[ "$ssid" =~ ^[0-9]+$ ]] && ((ssid >= 1 && ssid <= ${#nets[@]})) && ssid="${nets[$((ssid - 1))]}"
+    else
+      ssid="$(ask "No networks seen. Type the Wi-Fi name (SSID)" "")"
+    fi
+    [[ -n "$ssid" ]] || continue
+    # nmcli asks for the password itself (hidden), so it never passes through this script.
+    if "${S[@]}" nmcli --ask dev wifi connect "$ssid" </dev/tty >/dev/tty 2>&1; then
+      for _ in $(seq 1 15); do online && break; sleep 1; done
+      online && { say "Connected to $ssid"; return 0; }
+    fi
+    warn "couldn't join $ssid (wrong password, or out of range); try again"
+  done
+  die "no network; connect it (Ethernet or Wi-Fi), then run ./install.sh again"
+}
+
+# A desktop session on this machine's own display → show the "connect here" page on it.
+has_screen() {
+  [[ "$(systemctl get-default 2>/dev/null)" == graphical.target ]] && return 0
+  [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]
+}
+
+# ./install.sh from a clone (--interactive): join Wi-Fi if needed; everything else is automatic.
+quick_setup() {
+  ensure_network
+  if [[ "$KIOSK_SET" != 1 ]] && has_screen; then KIOSK=1; say "Screen: found; it will show the 'connect here' page (address + QR code)"; fi
+  # PrusaSlicer comes with a system install (it already has sudo); a user install prints how.
+  [[ "$SCOPE" == system ]] && ! command -v prusa-slicer >/dev/null 2>&1 && WITH_PRUSA=1
+  return 0
+}
+
+# ./install.sh --ask: a few questions instead of options. The printer is asked after the
 # build (it needs Morphix's printer list); API keys and access codes are set from a computer.
 ask_questions() {
   have_tty || { warn "no terminal for questions; using the defaults (see --help for options)"; return 0; }
@@ -100,7 +163,7 @@ ask_questions() {
 choose_printer() {
   step "Your printer"
   if [[ "$DRY_RUN" == 1 ]]; then say "[dry-run] $CLI add-printer"; return 0; fi
-  local -a run=(env MORPHIX_INSTALL_CONF="$CONF_FILE" "$CLI")
+  local -a run=(env MORPHIX_INSTALL_CONF="$CONF_FILE" MORPHIX_NO_RESTART_HINT=1 "$CLI")
   [[ "$SCOPE" == system && "$(id -u)" -ne 0 ]] && run=(sudo "${run[@]}")
   if "${run[@]}" add-printer </dev/tty; then "${run[@]}" restart >/dev/null 2>&1 || true
   else warn "printer not saved; add it later on the setup page (or: morphix add-printer)"; fi
@@ -123,7 +186,9 @@ Morphix installer
   --kiosk-user NAME    desktop account for the kiosk (default: the user who ran sudo)
   --auto-update        turn on nightly updates (never during a print; off by default)
   --port N             web port (default 8080)
-  --interactive        ask these questions instead (what ./install.sh in a clone does)
+  --interactive        what ./install.sh in a clone does: join Wi-Fi if offline, then
+                       everything automatic (screen detected, printer + keys on the setup page)
+  --ask                ask about every choice instead (scope, screen, port, slicer, updates, printer)
   --repo URL|PATH      git repository to install from (default: GitHub)
   --force              continue on low RAM; rebuild even if up to date
   --dry-run            print what would be done; change nothing
@@ -138,10 +203,11 @@ EOF
 parse_args() {
   SCOPE=system CHANNEL_ARG="" SKIP_TESTS=0 WITH_PRUSA=0 WITH_EXTRAS=0 KIOSK=0 KIOSK_USER="" AUTO_UPDATE=0
   PORT_ARG="" PORT_CHANGED=0 REPO_URL="$DEFAULT_REPO_URL" FORCE=0 DRY_RUN=0 UNINSTALL=0 PURGE=0 ASSUME_YES=0
-  INTERACTIVE=0 ASK_PRINTER=0
+  INTERACTIVE=0 ASK_ALL=0 ASK_PRINTER=0 KIOSK_SET=0
   while (($#)); do
     case "$1" in
       --interactive) INTERACTIVE=1 ;;
+      --ask) INTERACTIVE=1; ASK_ALL=1 ;;
       --user) SCOPE=user ;;
       --system) SCOPE=system ;;
       --channel)
@@ -151,7 +217,7 @@ parse_args() {
       --skip-tests) SKIP_TESTS=1 ;;
       --with-prusaslicer) WITH_PRUSA=1 ;;
       --with-extras) WITH_EXTRAS=1 ;;
-      --kiosk) KIOSK=1 ;;
+      --kiosk) KIOSK=1; KIOSK_SET=1 ;;
       --kiosk-user)
         [[ $# -ge 2 ]] || { warn "--kiosk-user needs a user name"; return 2; }
         KIOSK_USER="$2"; KIOSK=1; shift ;;
@@ -599,7 +665,9 @@ do_uninstall() {
   step "Uninstall Morphix ($SCOPE install)"
   [[ -f "$CONF_FILE" || -d "$APP_ROOT" || -f "$UNIT_DIR/morphix.service" ]] ||
     { say "Morphix is not installed here ($CONF_FILE not found)."; [[ "$SCOPE" == system ]] && say "A --user install? Run with --uninstall --user."; return 0; }
-  confirm "Remove the Morphix service, app files ($APP_ROOT) and the morphix command? Your data in $DATA_DIR is kept." ||
+  local keep="Your data in $DATA_DIR is kept."
+  [[ "$PURGE" == 1 ]] && keep="(--purge: you'll be asked next about deleting your data in $DATA_DIR.)"
+  confirm "Remove the Morphix service, app files ($APP_ROOT) and the morphix command? $keep" ||
     die "cancelled"
   if [[ -f "$UNIT_DIR/morphix.service" ]]; then
     sctl disable --now morphix-update.timer 2>/dev/null || true
@@ -700,7 +768,9 @@ main() {
   ((rc == 0)) || exit "$rc"
   detect_arch || exit $?
   say "System: $OS_NAME, $ARCH"
-  [[ "$INTERACTIVE" == 1 && "$UNINSTALL" != 1 && "$DRY_RUN" != 1 ]] && ask_questions
+  if [[ "$INTERACTIVE" == 1 && "$UNINSTALL" != 1 && "$DRY_RUN" != 1 ]]; then
+    if [[ "$ASK_ALL" == 1 ]]; then ensure_network; ask_questions; else quick_setup; fi
+  fi
   set_paths
   if [[ "$UNINSTALL" == 1 ]]; then do_uninstall; return 0; fi
   if [[ "$SCOPE" == user && "$(id -u)" -eq 0 ]]; then die "--user installs for a normal account; don't run it as root"; fi

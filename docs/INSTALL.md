@@ -36,12 +36,20 @@ git clone https://github.com/JI-s-BS/morphix.git
 cd morphix && ./install.sh
 ```
 
-`./install.sh` asks: system service or just you, whether this machine has a screen for the
-"connect here" page, the port, PrusaSlicer, automatic updates, and which printer you have
-(brand, model, address, serial number). Access codes, passwords and API keys are **not** asked
-here: you enter them on the setup page from your computer or phone. A screen on the machine
-shows the address and a QR code full screen (`--kiosk`), so nothing is typed on the device.
-Change the printer later with `morphix add-printer` or on the setup page.
+`./install.sh` keeps it short:
+
+1. **Network.** If the machine isn't online it lists the Wi-Fi networks it can see, you pick one
+   and type the password (asked by NetworkManager itself, hidden, never stored by the installer).
+   On a new Raspberry Pi it first asks the Wi-Fi country, which unlocks the radio.
+2. **Everything else is automatic.** A system service that starts at boot (sudo asks for your
+   password once), PrusaSlicer, and, when the machine has a desktop, the full-screen
+   **"connect here"** page (address + QR code) on its screen.
+3. **Finish from your computer or phone** at the address it prints: admin password, your printer,
+   API keys, the printer's access code. Nothing is typed on the device.
+
+Prefer to choose each thing (system or user install, screen, port, PrusaSlicer, updates, and your
+printer in the terminal)? Run `./install.sh --ask`. Change the printer later with
+`morphix add-printer` or on the setup page.
 
 ## One-line install
 
