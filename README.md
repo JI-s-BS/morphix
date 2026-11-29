@@ -23,9 +23,23 @@ Turn a spoken idea, a photo or a drawing into a 3D model, check it, slice it, an
 
 ---
 
+## Quick start
+
+On the Raspberry Pi or Linux PC next to your printer, copy and paste:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/get.sh | bash
+```
+
+It downloads Morphix, builds it and starts it (it starts at boot). Then open the address it
+prints, or scan the QR code on the device's screen, from your computer or phone to finish setup.
+Run the same command again later to update.
+
+---
+
 ## Contents
 
-[Demo](#demo) · [What it does](#what-it-does) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Install](#install) ·
+[Quick start](#quick-start) · [Demo](#demo) · [What it does](#what-it-does) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Install](#install) ·
 [First run](#first-run) · [Printers](#printers) · [Slicers](#slicers) · [AI features and keys](#ai-features-and-keys) ·
 [Touchscreen kiosk](#touchscreen-kiosk) · [Safety](#safety) · [Security](#security) · [FAQ](#faq) · [Troubleshooting](#troubleshooting) ·
 [Roadmap](#roadmap) · [Development](#development) · [Project layout](#project-layout) · [The hackathon](#the-hackathon) · [Team](#team) · [License](#license)
@@ -161,15 +175,14 @@ flowchart LR
 Morphix runs on any Linux machine next to your printer: a Raspberry Pi 4/5, an old PC, a mini PC or a VM (Debian, Ubuntu, Raspberry Pi OS,
 Fedora, Arch; x86_64, arm64, armv7).
 
-**Clone it and run the installer** (on the Pi or PC that will sit next to the printer):
+**One command** (on the Pi or PC that will sit next to the printer):
 
 ```bash
-git clone https://github.com/JI-s-BS/morphix.git
+curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/get.sh | bash
 ```
 
-```bash
-cd morphix && ./install.sh
-```
+It installs git if needed, clones Morphix into `~/morphix` (or updates it) and runs `./install.sh`. Prefer to
+do it by hand? `git clone https://github.com/JI-s-BS/morphix.git && cd morphix && ./install.sh` is the same.
 
 If the machine isn't online yet, it helps you **join Wi-Fi**. Everything else is automatic: it installs Node.js 22
 if needed, builds and starts Morphix (it starts at boot), and if the machine has a screen it shows the **"connect here"**
@@ -180,8 +193,7 @@ yourself, printer included? `./install.sh --ask`.)
 device's screen) to choose the admin password, pick your printer, and enter your API keys and the printer's access code. If the machine
 has a screen, it shows the address and a QR code full screen, so nothing ever has to be typed on it.
 
-No clone? The same installer works as one line, with options instead of questions:
-`curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/scripts/install/install.sh | bash`.
+Scripted installs (no questions, options only): `curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/scripts/install/install.sh | bash -s -- --yes`.
 Docker, user installs, Raspberry Pi notes, updates, rollback, backup and uninstall: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 **Everyday commands:**

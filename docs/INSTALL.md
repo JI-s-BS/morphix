@@ -5,7 +5,7 @@ old PC, a mini PC or a VM. You use it from a browser on any device on your netwo
 the machine itself is optional (see [Kiosk](#touchscreen-kiosk)).
 
 - [Requirements](#requirements)
-- [Install from a clone](#install-from-a-clone-recommended) · [One-line install](#one-line-install)
+- [One command](#install-with-one-command-recommended) · [One-line install](#one-line-install)
 - [Raspberry Pi](#raspberry-pi) · [Old PC / mini PC](#old-pc-or-mini-pc) · [VM](#virtual-machine) · [Docker](#docker) · [Other Linux](#other-linux)
 - [Everyday commands](#everyday-commands) · [Updates](#updates) · [Rollback](#rollback) · [Backup](#backup-and-restore) · [Uninstall](#uninstall)
 - [Troubleshooting](#troubleshooting) · [Moving from the old Pi setup](#moving-from-the-old-pi-setup) · [What goes where](#what-goes-where)
@@ -26,14 +26,18 @@ they are too small to build Morphix. A Pi Zero 2 W works but is slow; use a 64-b
 The installer brings everything else: git, build tools and Node.js 22 LTS (the official build
 from nodejs.org, checked against its published SHA-256, unless your system already has Node 22+).
 
-## Install from a clone (recommended)
+## Install with one command (recommended)
 
 ```bash
-git clone https://github.com/JI-s-BS/morphix.git
+curl -fsSL https://raw.githubusercontent.com/JI-s-BS/morphix/main/get.sh | bash
 ```
 
+[`get.sh`](../get.sh) installs git if it's missing, clones Morphix into `~/morphix` (or pulls the
+latest if it's already there) and runs `./install.sh`. Run it again to update. Options go after
+`bash -s --`, e.g. `… | bash -s -- --ask`. By hand it's the same as:
+
 ```bash
-cd morphix && ./install.sh
+git clone https://github.com/JI-s-BS/morphix.git && cd morphix && ./install.sh
 ```
 
 `./install.sh` keeps it short:
